@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Interactive Chaos Engineering Simulation — Explore distributed systems resilience with fault injection, inspired by Netflix Chaos Monkey">
+    <title>Chaos Lab — Distributed Systems Resilience Simulator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="app-header">
+        <div class="header-left">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 32 32" fill="none">
+                        <circle cx="16" cy="16" r="14" stroke="url(#logo-grad)" stroke-width="2" opacity="0.6"/>
+                        <circle cx="16" cy="16" r="8" stroke="url(#logo-grad)" stroke-width="2"/>
+                        <circle cx="16" cy="16" r="3" fill="url(#logo-grad)"/>
+                        <line x1="16" y1="2" x2="16" y2="8" stroke="url(#logo-grad)" stroke-width="1.5"/>
+                        <line x1="16" y1="24" x2="16" y2="30" stroke="url(#logo-grad)" stroke-width="1.5"/>
+                        <line x1="2" y1="16" x2="8" y2="16" stroke="url(#logo-grad)" stroke-width="1.5"/>
+                        <line x1="24" y1="16" x2="30" y2="16" stroke="url(#logo-grad)" stroke-width="1.5"/>
+                        <defs>
+                            <linearGradient id="logo-grad" x1="0" y1="0" x2="32" y2="32">
+                                <stop offset="0%" stop-color="#00f0ff"/>
+                                <stop offset="100%" stop-color="#8b5cf6"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <h1>Chaos<span class="accent">Lab</span></h1>
+            </div>
+            <span class="header-subtitle">Distributed Systems Resilience Simulator</span>
+        </div>
+        <div class="header-right">
+            <div class="system-status" id="system-status">
+                <span class="status-dot"></span>
+                <span class="status-text">All Systems Nominal</span>
+            </div>
+            <div class="header-badge">
+                <span class="badge-icon">🐒</span>
+                <span>Inspired by Netflix</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="app-main">
+        <!-- Left Panel: Control Panel -->
+        <aside class="panel control-panel">
+            <div class="panel-header">
+                <h2>⚡ Chaos Control</h2>
+                <div class="panel-badge" id="experiment-status-badge">IDLE</div>
+            </div>
+
+            <!-- Preset Selector -->
+            <div class="control-group">
+                <label class="control-label">Experiment Preset</label>
+                <div class="preset-grid" id="preset-grid">
+                    <!-- Populated by presets.js -->
+                </div>
+            </div>
+
+            <!-- Experiment Type -->
+            <div class="control-group">
+                <label class="control-label" for="experiment-type">Fault Type</label>
+                <select id="experiment-type" class="control-select">
+                    <option value="instance-kill">🐒 Instance Kill</option>
+                    <option value="latency">🕐 Latency Injection</option>
+                    <option value="network-partition">🔌 Network Partition</option>
+                    <option value="resource-exhaustion">🔥 Resource Exhaustion</option>
+                    <option value="cascade-failure">💥 Cascade Failure</option>
+                    <option value="zone-outage">🌍 Zone Outage</option>
+                </select>
+            </div>
+
+            <!-- Target Selector -->
+            <div class="control-group">
+                <label class="control-label" for="target-service">Target Service</label>
+                <select id="target-service" class="control-select">
+                    <option value="random">🎲 Random (Chaos Monkey)</option>
+                    <!-- Populated by app.js -->
+                </select>
+            </div>
+
+            <!-- Intensity Slider -->
+            <div class="control-group">
+                <label class="control-label">
+                    Intensity
+                    <span class="control-value" id="intensity-value">Moderate</span>
+                </label>
+                <input type="range" id="intensity-slider" class="control-slider" min="1" max="3" value="2">
+                <div class="slider-labels">
+                    <span>Mild</span>
+                    <span>Moderate</span>
+                    <span>Severe</span>
+                </div>
+            </div>
+
+            <!-- Duration -->
+            <div class="control-group">
+                <label class="control-label">
+                    Duration
+                    <span class="control-value" id="duration-value">10s</span>
+                </label>
+                <input type="range" id="duration-slider" class="control-slider" min="5" max="30" value="10" step="5">
+                <div class="slider-labels">
+                    <span>5s</span>
+                    <span>30s</span>
+                </div>
+            </div>
+
+            <!-- Toggles -->
+            <div class="control-group toggles">
+                <label class="toggle-label">
+                    <span>Auto-Recovery</span>
+                    <div class="toggle-switch">
+                        <input type="checkbox" id="auto-recovery" checked>
+                        <span class="toggle-track"></span>
+                    </div>
+                </label>
+                <label class="toggle-label">
+                    <span>Chaos Monkey Mode</span>
+                    <div class="toggle-switch">
+                        <input type="checkbox" id="chaos-monkey-mode">
+                        <span class="toggle-track"></span>
+                    </div>
+                </label>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="control-actions">
+                <button class="btn btn-chaos" id="btn-unleash">
+                    <span class="btn-icon">💥</span>
+                    <span class="btn-text">Unleash Chaos</span>
+                    <div class="btn-glow"></div>
+                </button>
+                <button class="btn btn-stop" id="btn-stop" disabled>
+                    <span class="btn-icon">⏹</span>
+                    <span class="btn-text">Stop Experiment</span>
+                </button>
+                <button class="btn btn-reset" id="btn-reset">
+                    <span class="btn-icon">🔄</span>
+                    <span class="btn-text">Reset System</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Center: Topology Canvas -->
+        <section class="topology-viewport">
+            <div class="topology-header">
+                <h2>Service Topology</h2>
+                <div class="topology-legend">
+                    <span class="legend-item"><span class="legend-dot healthy"></span> Healthy</span>
+                    <span class="legend-item"><span class="legend-dot degraded"></span> Degraded</span>
+                    <span class="legend-item"><span class="legend-dot failed"></span> Failed</span>
+                    <span class="legend-item"><span class="legend-dot recovering"></span> Recovering</span>
+                </div>
+            </div>
+            <canvas id="topology-canvas"></canvas>
+            <div class="topology-overlay" id="topology-overlay">
+                <!-- Hover tooltip populated by topology.js -->
+            </div>
+        </section>
+
+        <!-- Right Panel: Metrics -->
+        <aside class="panel metrics-panel">
+            <div class="panel-header">
+                <h2>📊 Live Metrics</h2>
+                <span class="live-indicator"><span class="live-dot"></span> LIVE</span>
+            </div>
+
+            <!-- Health Score -->
+            <div class="metric-card health-card">
+                <div class="metric-title">System Health</div>
+                <div class="health-score-container">
+                    <canvas id="health-gauge" width="160" height="100"></canvas>
+                    <div class="health-score-value" id="health-score">100</div>
+                </div>
+            </div>
+
+            <!-- Latency -->
+            <div class="metric-card">
+                <div class="metric-title">Avg Latency</div>
+                <div class="metric-row">
+                    <span class="metric-value" id="latency-value">12</span>
+                    <span class="metric-unit">ms</span>
+                </div>
+                <div class="metric-sparkline">
+                    <canvas id="latency-sparkline" height="40"></canvas>
+                </div>
+                <div class="metric-sub-row">
+                    <span>p50: <b id="latency-p50">8</b>ms</span>
+                    <span>p95: <b id="latency-p95">25</b>ms</span>
+                    <span>p99: <b id="latency-p99">45</b>ms</span>
+                </div>
+            </div>
+
+            <!-- Error Rate -->
+            <div class="metric-card">
+                <div class="metric-title">Error Rate</div>
+                <div class="metric-row">
+                    <span class="metric-value" id="error-rate-value">0.1</span>
+                    <span class="metric-unit">%</span>
+                </div>
+                <div class="metric-sparkline">
+                    <canvas id="error-sparkline" height="40"></canvas>
+                </div>
+            </div>
+
+            <!-- Throughput -->
+            <div class="metric-card">
+                <div class="metric-title">Throughput</div>
+                <div class="metric-row">
+                    <span class="metric-value" id="throughput-value">1,240</span>
+                    <span class="metric-unit">req/s</span>
+                </div>
+                <div class="throughput-bar-container">
+                    <div class="throughput-bar" id="throughput-bar"></div>
+                </div>
+            </div>
+
+            <!-- Active Services -->
+            <div class="metric-card">
+                <div class="metric-title">Active Services</div>
+                <div class="metric-row">
+                    <span class="metric-value" id="active-services">8</span>
+                    <span class="metric-unit">/ 8</span>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Bottom: Event Timeline -->
+    <section class="timeline-panel">
+        <div class="timeline-header">
+            <h2>📜 Event Timeline</h2>
+            <div class="timeline-controls">
+                <button class="timeline-filter active" data-filter="all">All</button>
+                <button class="timeline-filter" data-filter="injection">Injections</button>
+                <button class="timeline-filter" data-filter="detection">Detections</button>
+                <button class="timeline-filter" data-filter="recovery">Recoveries</button>
+            </div>
+            <button class="btn-clear-log" id="btn-clear-log">Clear</button>
+        </div>
+        <div class="timeline-entries" id="timeline-entries">
+            <div class="timeline-empty">
+                <span>🧪</span>
+                <p>No experiments yet. Unleash some chaos to begin!</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Scripts -->
+    <script src="js/presets.js"></script>
+    <script src="js/topology.js"></script>
+    <script src="js/chaos-engine.js"></script>
+    <script src="js/metrics.js"></script>
+    <script src="js/timeline.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
